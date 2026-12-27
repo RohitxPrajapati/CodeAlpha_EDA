@@ -21,25 +21,40 @@ def load_and_inspect(path: Path) -> pd.DataFrame:
 
 
 def clean_data(df: pd.DataFrame) -> pd.DataFrame:
-    cleaned = df.drop_duplicates().copy()
-    cleaned["Title"] = cleaned["Title"].fillna("")
-    cleaned["Review Text"] = cleaned["Review Text"].fillna("")
+    df = df.drop_duplicates().copy()
+    df["Title"] = df["Title"].fillna("")
+    df["Review Text"] = df["Review Text"].fillna("")
     for col in ["Division Name", "Department Name", "Class Name"]:
-        cleaned[col] = cleaned[col].fillna("Unknown")
-    cleaned["Review_Length"] = cleaned["Review Text"].str.len()
-    cleaned["Word_Count"] = cleaned["Review Text"].str.split().str.len()
-    cleaned["Age_Group"] = pd.cut(
-        cleaned["Age"],
-        bins=[17, 25, 35, 45, 55, 65, 105],
-        labels=["18-25", "26-35", "36-45", "46-55", "56-65", "66+"],
-    )
-    cleaned.to_csv("data/cleaned_reviews.csv", index=False)
-    print("Saved cleaned dataset to data/cleaned_reviews.csv")
-    return cleaned
+        df[col] = df[col].fillna("Unknown")
+    df["Review_Length"] = df["Review Text"].str.len()
+    df["Word_Count"] = df["Review Text"].str.split().str.len()
+    df.to_csv("data/cleaned_reviews.csv", index=False)
+    return df
+
+
+def summarize_distributions_and_categories(df: pd.DataFrame) -> None:
+    print("\nRating Distribution:")
+    rating_counts = df["Rating"].value_counts().sort_index()
+    rating_pct = (rating_counts / len(df) * 100).round(2)
+    print(pd.DataFrame({"Count": rating_counts, "Percentage (%)": rating_pct}))
+
+    print("\nRecommendation Distribution:")
+    rec_counts = df["Recommended IND"].value_counts().sort_index()
+    rec_pct = (rec_counts / len(df) * 100).round(2)
+    print(pd.DataFrame({"Count": rec_counts, "Percentage (%)": rec_pct}))
+
+    for col in ["Division Name", "Department Name", "Class Name"]:
+        grouped = (
+            df[df[col] != "Unknown"]
+            .groupby(col)["Recommended IND"]
+            .agg(Count="count", Recommendation_Rate=lambda s: round(s.mean() * 100, 2))
+            .sort_values("Recommendation_Rate", ascending=False)
+        )
+        print(f"\nRecommendation Rate by {col} (%):\n{grouped}")
 
 
 def detect_outliers_iqr(df: pd.DataFrame, columns: list) -> None:
-    print("\nIQR Outlier Summary:")
+    print("\nIQR Outlier Detection:")
     for col in columns:
         q1, q3 = df[col].quantile([0.25, 0.75])
         iqr = q3 - q1
@@ -66,7 +81,7 @@ def run_hypothesis_tests(df: pd.DataFrame) -> None:
 
 def save_plots(df: pd.DataFrame) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
-    sns.countplot(data=df, x="Rating", palette="viridis", ax=axes[0])
+    sns.countplot(data=df, x="Rating", hue="Rating", palette="viridis", legend=False, ax=axes[0])
     axes[0].set_title("Rating Distribution")
     sns.histplot(data=df, x="Age", bins=30, kde=True, color="steelblue", ax=axes[1])
     axes[1].set_title("Customer Age Distribution")
@@ -86,7 +101,8 @@ def save_plots(df: pd.DataFrame) -> None:
 
 if __name__ == "__main__":
     raw = load_and_inspect(DATA_PATH)
-    clean = clean_data(raw)
-    detect_outliers_iqr(clean, ["Age", "Positive Feedback Count", "Review_Length"])
-    run_hypothesis_tests(clean)
-    save_plots(clean)
+    cleaned = clean_data(raw)
+    summarize_distributions_and_categories(cleaned)
+    detect_outliers_iqr(cleaned, ["Age", "Positive Feedback Count", "Review_Length"])
+    run_hypothesis_tests(cleaned)
+    save_plots(cleaned)
