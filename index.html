@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeAlpha EDA | Interactive Workbench</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface-2: #1b2438;
+    --border: #27334d;
+    --text: #e6edf7;
+    --muted: #93a4c3;
+    --accent: #38bdf8;
+    --accent-2: #10b981;
+    --warn: #f59e0b;
+    --neg: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: radial-gradient(circle at top right, #0e2a2f 0%, var(--bg) 55%);
+    color: var(--text); line-height: 1.5; min-height: 100vh; padding: 24px 16px 48px;
+  }
+  .container { max-width: 1180px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 20px;
+  }
+  h1 { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+  .gh-btn {
+    text-decoration: none; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #06101f; font-weight: 600; font-size: 0.9rem; padding: 10px 16px; border-radius: 10px;
+  }
+  .notice {
+    background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 12px; padding: 12px 16px; font-size: 0.88rem; color: #ccfbf1; margin-bottom: 20px;
+  }
+  .dropzone {
+    background: var(--surface); border: 2px dashed var(--border); border-radius: 16px; padding: 20px;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 20px;
+  }
+  .dropzone.drag { border-color: var(--accent); background: rgba(56,189,248,0.06); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button.primary {
+    background: var(--accent); color: #071222; border: none; padding: 9px 15px; border-radius: 9px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
+  }
+  button.secondary {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 9px 14px; border-radius: 9px; font-weight: 500; cursor: pointer; font-size: 0.85rem;
+  }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+  .kpi .lbl { font-size: 0.78rem; color: var(--muted); }
+  .kpi .val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 20px; }
+  .card h2 { font-size: 1.08rem; margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .table-wrap { overflow-x: auto; max-height: 320px; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th, td { padding: 8px 11px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { background: var(--surface-2); position: sticky; top: 0; color: var(--muted); font-weight: 600; }
+  .bar-bg { width: 90px; height: 8px; background: #0d1322; border-radius: 999px; display: inline-block; overflow: hidden; vertical-align: middle; margin-right: 6px; }
+  .bar-fg { height: 100%; background: var(--warn); }
+  select, input[type="search"] {
+    background: #0d1322; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 0.84rem;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+  @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+  .checklist { list-style: none; display: grid; gap: 8px; }
+  .checklist li { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>CodeAlpha EDA</h1>
+      <div class="subtitle">CodeAlpha Data Analytics Internship (M1) | Task 2 — Exploratory Data Analysis on E-Commerce Clothing Reviews</div>
+    </div>
+    <a class="gh-btn" href="https://github.com/RohitxPrajapati/CodeAlpha_EDA" target="_blank" rel="noopener">View Source on GitHub</a>
+  </header>
+
+  <div class="notice">
+    <strong>Dataset Mode:</strong> <span id="modeLbl">Sample Preview Data (upload your CSV for full dataset)</span>. No pre-generated <code>.png</code> plots are committed on <code>main</code>; this workbench profiles any uploaded CSV directly in your browser.
+  </div>
+
+  <div class="dropzone" id="dropzone">
+    <div>
+      <strong>Upload Any CSV File</strong>
+      <div style="font-size:0.83rem; color:var(--muted);">Drag &amp; drop a <code>.csv</code> here or choose a file to run instant profiling &amp; statistics.</div>
+    </div>
+    <div class="btn-row">
+      <input type="file" id="csvFile" accept=".csv" onchange="handleFile(event)" style="font-size:0.82rem; color:var(--muted);">
+      <button class="primary" onclick="loadSample()">Load Sample Preview Data</button>
+      <button class="secondary" onclick="clearData()">Clear Dataset</button>
+      <button class="secondary" onclick="downloadReport()">Download EDA Report (.txt)</button>
+      <button class="secondary" onclick="downloadStats()">Download Column Stats (.csv)</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Total Rows</div><div class="val" id="kRows">0</div></div>
+    <div class="kpi"><div class="lbl">Columns</div><div class="val" id="kCols">0</div></div>
+    <div class="kpi"><div class="lbl">Numeric Columns</div><div class="val" id="kNum" style="color:var(--accent);">0</div></div>
+    <div class="kpi"><div class="lbl">Duplicate Rows</div><div class="val" id="kDup" style="color:var(--warn);">0</div></div>
+    <div class="kpi"><div class="lbl">Missing Cells</div><div class="val" id="kMiss" style="color:var(--neg);">0%</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Column Profiling &amp; Missing Values</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Column</th><th>Type</th><th>Non-Null</th><th>Missing</th><th>Missing %</th><th>Unique</th></tr></thead>
+        <tbody id="profBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Descriptive Statistics (Numeric Columns)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Column</th><th>Count</th><th>Mean</th><th>Median</th><th>Std Dev</th><th>Min</th><th>Max</th></tr></thead>
+        <tbody id="descBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Interactive Distribution Explorer <select id="colSel" onchange="renderDist()"></select></h2>
+      <div id="distChart"></div>
+    </div>
+    <div class="card">
+      <h2>Data Quality Checklist &amp; Insights (eda_analysis.py)</h2>
+      <ul class="checklist" id="qaList"></ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Data Preview (First 15 Rows) <input type="search" id="searchBox" placeholder="Filter preview rows..." oninput="renderPreview()"></h2>
+    <div class="table-wrap">
+      <table>
+        <thead id="prevHead"></thead>
+        <tbody id="prevBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const SAMPLE_CSV = `Age,Rating,Recommended IND,Positive Feedback Count,Division Name,Department Name,Class Name
+33,5,1,4,General,Dresses,Dresses
+28,5,1,2,General,Tops,Blouses
+42,4,1,0,General Petite,Tops,Knits
+35,2,0,7,General,Dresses,Dresses
+51,5,1,1,Initmates,Intimate,Lounge
+24,3,0,3,General,Bottoms,Pants
+39,5,1,5,General Petite,Jackets,Jackets
+46,4,1,2,General,Tops,Fine gauge
+31,1,0,9,General,Trend,Trend
+57,5,1,0,General,Bottoms,Skirts
+29,,1,1,General Petite,Dresses,Dresses
+37,5,1,3,General,,Sweaters
+33,5,1,4,General,Dresses,Dresses
+44,3,1,2,General,Bottoms,Jeans
+26,2,0,6,General Petite,Tops,Blouses`;
+
+let headers = [], rows = [], profile = [], numStats = [];
+
+function parseCSVLine(line) {
+  const out = []; let cur = "", inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') inQ = !inQ;
+    else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function loadCSVText(txt, label) {
+  const lines = txt.split(/\r?\n/).filter(Boolean);
+  if (lines.length < 2) return;
+  headers = parseCSVLine(lines[0]);
+  rows = lines.slice(1).map(l => {
+    const vals = parseCSVLine(l);
+    return headers.map((_, i) => (vals[i] !== undefined ? vals[i] : ""));
+  });
+  document.getElementById("modeLbl").textContent = label;
+  analyze();
+}
+
+function loadSample() {
+  loadCSVText(SAMPLE_CSV, "Sample Preview Data (upload your CSV for full dataset)");
+}
+
+function clearData() {
+  headers = []; rows = []; profile = []; numStats = [];
+  document.getElementById("modeLbl").textContent = "No dataset loaded — upload a CSV or click Load Sample Preview Data";
+  ["kRows","kCols","kNum","kDup"].forEach(id => document.getElementById(id).textContent = "0");
+  document.getElementById("kMiss").textContent = "0%";
+  document.getElementById("profBody").innerHTML = "";
+  document.getElementById("descBody").innerHTML = "";
+  document.getElementById("distChart").innerHTML = "";
+  document.getElementById("qaList").innerHTML = "";
+  document.getElementById("prevHead").innerHTML = "";
+  document.getElementById("prevBody").innerHTML = "";
+  document.getElementById("colSel").innerHTML = "";
+}
+
+function handleFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => loadCSVText(ev.target.result, `Uploaded CSV (${f.name})`);
+  r.readAsText(f);
+}
+
+const dz = document.getElementById("dropzone");
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("drag"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+dz.addEventListener("drop", e => {
+  e.preventDefault(); dz.classList.remove("drag");
+  const f = e.dataTransfer.files[0];
+  if (f) { const r = new FileReader(); r.onload = ev => loadCSVText(ev.target.result, `Uploaded CSV (${f.name})`); r.readAsText(f); }
+});
+
+function analyze() {
+  const nRows = rows.length, nCols = headers.length;
+  const seen = new Set(); let dups = 0;
+  rows.forEach(r => { const k = JSON.stringify(r); if (seen.has(k)) dups++; else seen.add(k); });
+
+  let totalMiss = 0;
+  profile = []; numStats = [];
+  headers.forEach((h, ci) => {
+    const vals = rows.map(r => r[ci]);
+    const nonNull = vals.filter(v => v !== "" && v.toLowerCase() !== "na" && v.toLowerCase() !== "null");
+    const miss = nRows - nonNull.length;
+    totalMiss += miss;
+    const nums = nonNull.map(Number).filter(v => !isNaN(v));
+    const isNum = nonNull.length > 0 && nums.length === nonNull.length;
+    const uniq = new Set(nonNull).size;
+    profile.push({ col: h, type: isNum ? "Numeric" : "Categorical", nonNull: nonNull.length, miss, missPct: nRows ? (miss/nRows)*100 : 0, uniq });
+    if (isNum && nums.length) {
+      const sorted = [...nums].sort((a,b)=>a-b);
+      const mean = nums.reduce((a,b)=>a+b,0)/nums.length;
+      const mid = Math.floor(sorted.length/2);
+      const median = sorted.length%2 ? sorted[mid] : (sorted[mid-1]+sorted[mid])/2;
+      const std = Math.sqrt(nums.reduce((s,v)=>s+(v-mean)**2,0)/nums.length);
+      numStats.push({ col: h, count: nums.length, mean, median, std, min: sorted[0], max: sorted[sorted.length-1], vals: nums });
+    }
+  });
+
+  const totalCells = nRows * nCols;
+  document.getElementById("kRows").textContent = nRows;
+  document.getElementById("kCols").textContent = nCols;
+  document.getElementById("kNum").textContent = numStats.length;
+  document.getElementById("kDup").textContent = dups;
+  document.getElementById("kMiss").textContent = (totalCells ? ((totalMiss/totalCells)*100).toFixed(1) : 0) + "%";
+
+  document.getElementById("profBody").innerHTML = profile.map(p => `
+    <tr>
+      <td><strong>${p.col}</strong></td>
+      <td>${p.type}</td>
+      <td>${p.nonNull}</td>
+      <td>${p.miss}</td>
+      <td><span class="bar-bg"><span class="bar-fg" style="width:${Math.min(100,p.missPct)}%"></span></span>${p.missPct.toFixed(1)}%</td>
+      <td>${p.uniq}</td>
+    </tr>`).join("");
+
+  document.getElementById("descBody").innerHTML = numStats.length ? numStats.map(s => `
+    <tr>
+      <td><strong>${s.col}</strong></td><td>${s.count}</td><td>${s.mean.toFixed(2)}</td>
+      <td>${s.median.toFixed(2)}</td><td>${s.std.toFixed(2)}</td><td>${s.min}</td><td>${s.max}</td>
+    </tr>`).join("") : '<tr><td colspan="7" style="color:var(--muted);">No numeric columns detected.</td></tr>';
+
+  document.getElementById("colSel").innerHTML = headers.map((h,i) => `<option value="${i}">${h}</option>`).join("");
+  renderDist();
+  renderPreview();
+
+  const missCols = profile.filter(p => p.miss > 0).map(p => `${p.col} (${p.miss})`).join(", ") || "None";
+  document.getElementById("qaList").innerHTML = `
+    <li><strong>Shape &amp; Schema:</strong> ${nRows} rows &times; ${nCols} columns (${numStats.length} numeric, ${nCols - numStats.length} categorical).</li>
+    <li><strong>Duplicate Check:</strong> ${dups} exact duplicate row(s) detected.</li>
+    <li><strong>Missing Values:</strong> Columns with missing values: ${missCols}.</li>
+    <li><strong>Python EDA Script:</strong> Full distribution plots &amp; hypothesis checks are implemented in <code>eda_analysis.py</code>.</li>
+  `;
+}
+
+function renderDist() {
+  const ci = Number(document.getElementById("colSel").value);
+  if (isNaN(ci) || !headers[ci]) return;
+  const colName = headers[ci];
+  const stat = numStats.find(s => s.col === colName);
+  let items = [];
+  if (stat && stat.vals.length > 1 && stat.max > stat.min) {
+    const k = 5, step = (stat.max - stat.min) / k;
+    for (let b = 0; b < k; b++) {
+      const lo = stat.min + b * step, hi = b === k - 1 ? stat.max + 0.001 : stat.min + (b + 1) * step;
+      const c = stat.vals.filter(v => v >= lo && v < hi).length;
+      items.push({ lbl: `${lo.toFixed(1)}-${(lo+step).toFixed(1)}`, val: c });
+    }
+  } else {
+    const freq = {};
+    rows.forEach(r => { const v = r[ci] || "(Missing)"; freq[v] = (freq[v] || 0) + 1; });
+    items = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,7).map(([lbl,val])=>({lbl,val}));
+  }
+  const maxV = Math.max(1, ...items.map(i=>i.val));
+  const h = items.length * 32 + 12;
+  document.getElementById("distChart").innerHTML = `<svg viewBox="0 0 480 ${h}" width="100%" height="${h}">` +
+    items.map((it, idx) => {
+      const y = idx * 32 + 8, w = Math.max(2, Math.round((it.val / maxV) * 260));
+      return `<text x="6" y="${y+16}" fill="#93a4c3" font-size="12">${String(it.lbl).slice(0,15)}</text>
+              <rect x="130" y="${y+3}" width="${w}" height="18" rx="5" fill="#10b981"/>
+              <text x="${138+w}" y="${y+16}" fill="#e6edf7" font-size="12">${it.val}</text>`;
+    }).join("") + `</svg>`;
+}
+
+function renderPreview() {
+  const q = document.getElementById("searchBox").value.toLowerCase();
+  document.getElementById("prevHead").innerHTML = `<tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr>`;
+  const matched = rows.filter(r => !q || r.some(c => String(c).toLowerCase().includes(q))).slice(0, 15);
+  document.getElementById("prevBody").innerHTML = matched.map(r => `<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+}
+
+function downloadStats() {
+  if (!profile.length) return;
+  const csv = ["Column,Type,NonNull,Missing,MissingPct,Unique"].concat(
+    profile.map(p => `"${p.col}",${p.type},${p.nonNull},${p.miss},${p.missPct.toFixed(2)},${p.uniq}`)
+  ).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+  a.download = "eda_column_stats.csv";
+  a.click();
+}
+
+function downloadReport() {
+  if (!profile.length) return;
+  const lines = [
+    "CodeAlpha EDA Summary Report",
+    "============================",
+    `Rows: ${rows.length} | Columns: ${headers.length} | Duplicates: ${document.getElementById("kDup").textContent} | Missing: ${document.getElementById("kMiss").textContent}`,
+    "",
+    "Column Profile:",
+    ...profile.map(p => `- ${p.col} (${p.type}): non-null=${p.nonNull}, missing=${p.miss} (${p.missPct.toFixed(1)}%), unique=${p.uniq}`),
+    "",
+    "Numeric Descriptive Stats:",
+    ...numStats.map(s => `- ${s.col}: count=${s.count}, mean=${s.mean.toFixed(2)}, median=${s.median.toFixed(2)}, std=${s.std.toFixed(2)}, min=${s.min}, max=${s.max}`)
+  ].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines], {type:"text/plain"}));
+  a.download = "eda_report.txt";
+  a.click();
+}
+
+loadSample();
+</script>
+</body>
+</html>
